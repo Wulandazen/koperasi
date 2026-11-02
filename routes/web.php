@@ -6,6 +6,7 @@ use App\Http\Controllers\AnggotaController;
 use App\Http\Controllers\SimpananController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PinjamanController;
 
 // Halaman utama
 Route::get('/', function () {
@@ -14,13 +15,16 @@ Route::get('/', function () {
 
 // Autentikasi
 Route::middleware('guest')->group(function () {
+
     Route::get('/login', [AuthController::class, 'showLogin'])
         ->name('login');
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.submit');
+
 });
 
+// Logout
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
@@ -33,27 +37,63 @@ Route::middleware('auth')->group(function () {
         return view('dashboard');
     })->name('dashboard');
 
-    // Manajemen Data Anggota
+
+    // =====================================
+    // MANAJEMEN DATA ANGGOTA
+    // =====================================
     Route::resource('anggotas', AnggotaController::class);
 
-    // Manajemen Simpanan
-    Route::post(
-        '/simpanans/{simpanan}/verifikasi',
-        [SimpananController::class, 'verifikasi']
-    )->name('simpanans.verifikasi');
 
-    Route::post(
-        '/simpanans/{simpanan}/tolak',
-        [SimpananController::class, 'tolak']
-    )->name('simpanans.tolak');
+    // =====================================
+    // MANAJEMEN SIMPANAN
+    // =====================================
 
     Route::resource('simpanans', SimpananController::class);
 
-    // Manajemen User: Khusus Admin
+    Route::post('/simpanans/{simpanan}/verifikasi',
+        [SimpananController::class, 'verifikasi']
+    )->name('simpanans.verifikasi');
+
+    Route::post('/simpanans/{simpanan}/tolak',
+        [SimpananController::class, 'tolak']
+    )->name('simpanans.tolak');
+
+
+    // =====================================
+    // MANAJEMEN PINJAMAN
+    // =====================================
+
+    Route::resource('pinjaman', PinjamanController::class);
+
+    // Persetujuan pinjaman
+    Route::patch('/pinjaman/{id}/setujui',
+        [PinjamanController::class, 'setujui']
+    )->name('pinjaman.setujui');
+
+    // Penolakan pinjaman
+    Route::patch('/pinjaman/{id}/tolak',
+        [PinjamanController::class, 'tolak']
+    )->name('pinjaman.tolak');
+
+    // Pencairan pinjaman
+    Route::patch('/pinjaman/{id}/cairkan',
+        [PinjamanController::class, 'cairkan']
+    )->name('pinjaman.cairkan');
+
+    // Pelunasan pinjaman
+    Route::patch('/pinjaman/{id}/lunas',
+        [PinjamanController::class, 'lunas']
+    )->name('pinjaman.lunas');
+
+
+    // =====================================
+    // MANAJEMEN USER (KHUSUS ADMIN)
+    // =====================================
+
     Route::middleware('role:admin')->group(function () {
         Route::resource('users', UserController::class);
     });
 
 });
 
-//require __DIR__ . '/auth.php';
+// Jangan aktifkan auth.php jika file tersebut belum tersedia.

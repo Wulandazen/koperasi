@@ -8,22 +8,13 @@
     <title>@yield('title', 'KoperasiKu') | AdminLTE</title>
 
     <!-- Google Font -->
-    <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700"
-    >
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700">
 
     <!-- Font Awesome -->
-    <link
-        rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
-    >
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <!-- AdminLTE 3 CSS -->
-    <link
-        rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css"
-    >
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css">
 
     @stack('styles')
 </head>
@@ -37,13 +28,8 @@
 
             <ul class="navbar-nav">
                 <li class="nav-item">
-                    <a
-                        class="nav-link"
-                        data-widget="pushmenu"
-                        href="#"
-                        role="button"
-                        aria-label="Buka atau tutup sidebar"
-                    >
+                    <a class="nav-link" data-widget="pushmenu" href="#" role="button"
+                        aria-label="Buka atau tutup sidebar">
                         <i class="fas fa-bars"></i>
                     </a>
                 </li>
@@ -63,10 +49,7 @@
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
 
-                            <button
-                                type="submit"
-                                class="btn btn-danger btn-sm mt-1"
-                            >
+                            <button type="submit" class="btn btn-danger btn-sm mt-1">
                                 <i class="fas fa-sign-out-alt mr-1"></i>
                                 Logout
                             </button>
@@ -117,19 +100,13 @@
 
                 <!-- Sidebar Menu -->
                 <nav class="mt-2">
-                    <ul
-                        class="nav nav-pills nav-sidebar flex-column"
-                        data-widget="treeview"
-                        role="menu"
-                        data-accordion="false"
-                    >
+                    <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu"
+                        data-accordion="false">
 
                         <!-- Dashboard -->
                         <li class="nav-item">
-                            <a
-                                href="{{ route('dashboard') }}"
-                                class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"
-                            >
+                            <a href="{{ route('dashboard') }}"
+                                class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-tachometer-alt"></i>
                                 <p>Dashboard</p>
                             </a>
@@ -137,10 +114,8 @@
 
                         <!-- Data Anggota -->
                         <li class="nav-item">
-                            <a
-                                href="{{ route('anggotas.index') }}"
-                                class="nav-link {{ request()->routeIs('anggotas.*') ? 'active' : '' }}"
-                            >
+                            <a href="{{ route('anggotas.index') }}"
+                                class="nav-link {{ request()->routeIs('anggotas.*') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-users"></i>
                                 <p>Data Anggota</p>
                             </a>
@@ -148,10 +123,8 @@
 
                         <!-- Simpanan -->
                         <li class="nav-item">
-                            <a
-                                href="{{ route('simpanans.index') }}"
-                                class="nav-link {{ request()->routeIs('simpanans.*') ? 'active' : '' }}"
-                            >
+                            <a href="{{ route('simpanans.index') }}"
+                                class="nav-link {{ request()->routeIs('simpanans.*') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-wallet"></i>
                                 <p>Simpanan</p>
                             </a>
@@ -159,22 +132,27 @@
 
                         <!-- Pinjaman -->
                         <li class="nav-item">
-                            <a
-                                href="{{ route('pinjaman.index') }}"
-                                class="nav-link {{ request()->routeIs('pinjaman.*') ? 'active' : '' }}"
-                            >
+                            <a href="{{ route('pinjaman.index') }}"
+                                class="nav-link {{ request()->routeIs('pinjaman.*') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-hand-holding-usd"></i>
                                 <p>Pinjaman</p>
+                            </a>
+                        </li>
+
+                        <!-- Manajemen Angsuran -->
+                        <li class="nav-item">
+                            <a href="{{ route('angsuran.index') }}"
+                                class="nav-link {{ request()->routeIs('angsuran.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-money-bill-wave"></i>
+                                <p>Manajemen Angsuran</p>
                             </a>
                         </li>
 
                         <!-- Manajemen User: Khusus Admin -->
                         @if (auth()->user()?->role === 'admin')
                             <li class="nav-item">
-                                <a
-                                    href="{{ route('users.index') }}"
-                                    class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}"
-                                >
+                                <a href="{{ route('users.index') }}"
+                                    class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
                                     <i class="nav-icon fas fa-user-cog"></i>
                                     <p>Manajemen User</p>
                                 </a>
@@ -234,12 +212,7 @@
                             <i class="fas fa-check-circle mr-1"></i>
                             {{ session('success') }}
 
-                            <button
-                                type="button"
-                                class="close"
-                                data-dismiss="alert"
-                                aria-label="Tutup"
-                            >
+                            <button type="button" class="close" data-dismiss="alert" aria-label="Tutup">
                                 <span aria-hidden="true">&times;</span>
                             </button>
                         </div>
@@ -251,12 +224,7 @@
                             <i class="fas fa-exclamation-circle mr-1"></i>
                             {{ session('error') }}
 
-                            <button
-                                type="button"
-                                class="close"
-                                data-dismiss="alert"
-                                aria-label="Tutup"
-                            >
+                            <button type="button" class="close" data-dismiss="alert" aria-label="Tutup">
                                 <span aria-hidden="true">&times;</span>
                             </button>
                         </div>
@@ -268,6 +236,7 @@
                 </div>
             </section>
             <!-- /.content -->
+
 
         </div>
         <!-- /.content-wrapper -->

@@ -1,19 +1,28 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
+
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AnggotaController;
 use App\Http\Controllers\SimpananController;
 use App\Http\Controllers\UserController;
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PinjamanController;
+use App\Http\Controllers\AngsuranController;
 
-// Halaman utama
+
+// =====================================
+// HALAMAN UTAMA
+// =====================================
+
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
 
-// Autentikasi
+
+// =====================================
+// AUTENTIKASI
+// =====================================
+
 Route::middleware('guest')->group(function () {
 
     Route::get('/login', [AuthController::class, 'showLogin'])
@@ -24,23 +33,33 @@ Route::middleware('guest')->group(function () {
 
 });
 
-// Logout
+
+// =====================================
+// LOGOUT
+// =====================================
+
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-// Route untuk pengguna yang sudah login
+
+// =====================================
+// ROUTE PENGGUNA YANG SUDAH LOGIN
+// =====================================
+
 Route::middleware('auth')->group(function () {
 
-    // Dashboard
+    // DASHBOARD
+
     Route::get('/dashboard', function () {
         return view('dashboard');
     })->name('dashboard');
 
 
     // =====================================
-    // MANAJEMEN DATA ANGGOTA
+    // MANAJEMEN ANGGOTA
     // =====================================
+
     Route::resource('anggotas', AnggotaController::class);
 
 
@@ -50,14 +69,6 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('simpanans', SimpananController::class);
 
-    Route::post('/simpanans/{simpanan}/verifikasi',
-        [SimpananController::class, 'verifikasi']
-    )->name('simpanans.verifikasi');
-
-    Route::post('/simpanans/{simpanan}/tolak',
-        [SimpananController::class, 'tolak']
-    )->name('simpanans.tolak');
-
 
     // =====================================
     // MANAJEMEN PINJAMAN
@@ -65,35 +76,66 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('pinjaman', PinjamanController::class);
 
-    // Persetujuan pinjaman
-    Route::patch('/pinjaman/{id}/setujui',
-        [PinjamanController::class, 'setujui']
-    )->name('pinjaman.setujui');
 
-    // Penolakan pinjaman
-    Route::patch('/pinjaman/{id}/tolak',
-        [PinjamanController::class, 'tolak']
-    )->name('pinjaman.tolak');
+    // =====================================
+    // MANAJEMEN ANGSURAN
+    // =====================================
 
-    // Pencairan pinjaman
-    Route::patch('/pinjaman/{id}/cairkan',
-        [PinjamanController::class, 'cairkan']
-    )->name('pinjaman.cairkan');
+    Route::get(
+        '/angsuran',
+        [AngsuranController::class, 'index']
+    )->name('angsuran.index');
 
-    // Pelunasan pinjaman
-    Route::patch('/pinjaman/{id}/lunas',
-        [PinjamanController::class, 'lunas']
-    )->name('pinjaman.lunas');
+    Route::get(
+        '/angsuran/{angsuran}',
+        [AngsuranController::class, 'show']
+    )->name('angsuran.show');
+
+    Route::post('/angsuran/{angsuran}/bayar', [AngsuranController::class, 'bayar'])
+        ->name('angsuran.pay');
 
 
     // =====================================
-    // MANAJEMEN USER (KHUSUS ADMIN)
+    // KHUSUS ADMIN
     // =====================================
 
     Route::middleware('role:admin')->group(function () {
+
+        // VERIFIKASI SIMPANAN
+
+        Route::post(
+            '/simpanans/{simpanan}/verifikasi',
+            [SimpananController::class, 'verifikasi']
+        )->name('simpanans.verifikasi');
+
+        Route::post(
+            '/simpanans/{simpanan}/tolak',
+            [SimpananController::class, 'tolak']
+        )->name('simpanans.tolak');
+
+
+        // PERSETUJUAN DAN PENCAIRAN PINJAMAN
+
+        Route::patch(
+            '/pinjaman/{id}/setujui',
+            [PinjamanController::class, 'setujui']
+        )->name('pinjaman.setujui');
+
+        Route::patch(
+            '/pinjaman/{id}/tolak',
+            [PinjamanController::class, 'tolak']
+        )->name('pinjaman.tolak');
+
+        Route::patch(
+            '/pinjaman/{id}/cairkan',
+            [PinjamanController::class, 'cairkan']
+        )->name('pinjaman.cairkan');
+
+
+        // MANAJEMEN USER
+
         Route::resource('users', UserController::class);
+
     });
 
 });
-
-// Jangan aktifkan auth.php jika file tersebut belum tersedia.

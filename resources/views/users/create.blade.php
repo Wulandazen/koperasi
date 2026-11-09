@@ -1,0 +1,105 @@
+
+@extends('layouts.app')
+
+@section('title', 'Tambah Pengguna')
+
+@section('content')
+    <div class="container-fluid py-4">
+        <div class="mb-4">
+            <h3 class="mb-1">Tambah Pengguna</h3>
+            <p class="text-muted mb-0">
+                Tambahkan akun pengguna baru ke sistem koperasi.
+            </p>
+        </div>
+
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                <strong>Data belum dapat disimpan.</strong>
+                <ul class="mb-0 mt-2">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <form action="{{ route('users.store') }}" method="POST">
+                    @csrf
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="name" class="form-label">Nama Pengguna</label>
+                            <input type="text" id="name" name="name"
+                                class="form-control"
+                                value="{{ old('name') }}" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" id="email" name="email"
+                                class="form-control"
+                                value="{{ old('email') }}" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="password" class="form-label">Password</label>
+                            <input type="password" id="password" name="password"
+                                class="form-control" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="password_confirmation" class="form-label">
+                                Konfirmasi Password
+                            </label>
+                            <input type="password" id="password_confirmation"
+                                name="password_confirmation"
+                                class="form-control" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="role" class="form-label">Role Pengguna</label>
+                            <select id="role" name="role" class="form-select" required>
+                                <option value="anggota"
+                                    {{ old('role', 'anggota') == 'anggota' ? 'selected' : '' }}>
+                                    Anggota
+                                </option>
+                                <option value="admin"
+                                    {{ old('role') == 'admin' ? 'selected' : '' }}>
+                                    Admin
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="is_active" class="form-label">Status</label>
+                            <select id="is_active" name="is_active"
+                                class="form-select" required>
+                                <option value="1"
+                                    {{ old('is_active', '1') == '1' ? 'selected' : '' }}>
+                                    Aktif
+                                </option>
+                                <option value="0"
+                                    {{ old('is_active') === '0' ? 'selected' : '' }}>
+                                    Nonaktif
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            Simpan Pengguna
+                        </button>
+
+                        <a href="{{ route('users.index') }}"
+                            class="btn btn-outline-secondary">
+                            Kembali
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endsection

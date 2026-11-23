@@ -29,7 +29,6 @@ class AnggotaController extends Controller
         return view('anggota.index', compact('anggota', 'keyword'));
     }
 
-    // Menampilkan form tambah anggota
     
     // Menampilkan form tambah anggota
     public function create()

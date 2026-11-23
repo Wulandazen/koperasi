@@ -1,7 +1,10 @@
-
 @extends('layouts.app')
 
+@section('title', 'Manajemen Pengguna')
+@section('page-title', 'Manajemen User')
+
 @section('content')
+
 <div class="container-fluid">
 
     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -15,15 +18,20 @@
         </a>
     </div>
 
-    @if(session('success'))
+    @if (session('success'))
         <div class="alert alert-success">
             {{ session('success') }}
         </div>
     @endif
 
-    @if(session('error'))
+    @if ($errors->any())
         <div class="alert alert-danger">
-            {{ session('error') }}
+            <strong>Data belum dapat diproses.</strong>
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
     @endif
 
@@ -46,14 +54,14 @@
                 </thead>
 
                 <tbody>
-                    @forelse($users as $user)
+                    @forelse ($users as $user)
                         <tr>
-                            <td>{{ $loop->iteration }}</td>
+                            <td>{{ $users->firstItem() + $loop->index }}</td>
                             <td>{{ $user->name }}</td>
                             <td>{{ $user->email }}</td>
                             <td>{{ ucfirst($user->role) }}</td>
                             <td>
-                                @if($user->is_active)
+                                @if ($user->is_active)
                                     <span class="badge badge-success">Aktif</span>
                                 @else
                                     <span class="badge badge-danger">Nonaktif</span>
@@ -61,20 +69,23 @@
                             </td>
                             <td>
                                 <a href="{{ route('users.show', $user->id) }}"
-                                   class="btn btn-info btn-sm">Detail</a>
+                                    class="btn btn-info btn-sm">
+                                    Detail
+                                </a>
 
                                 <a href="{{ route('users.edit', $user->id) }}"
-                                   class="btn btn-warning btn-sm">Edit</a>
+                                    class="btn btn-warning btn-sm">
+                                    Edit
+                                </a>
 
-                                @if($user->id !== auth()->id())
+                                @if ($user->id !== auth()->id())
                                     <form action="{{ route('users.destroy', $user->id) }}"
-                                          method="POST" class="d-inline">
+                                        method="POST" class="d-inline"
+                                        onsubmit="return confirm('Yakin ingin menghapus pengguna ini?')">
                                         @csrf
                                         @method('DELETE')
 
-                                        <button type="submit"
-                                                class="btn btn-danger btn-sm"
-                                                onclick="return confirm('Yakin ingin menghapus pengguna ini?')">
+                                        <button type="submit" class="btn btn-danger btn-sm">
                                             Hapus
                                         </button>
                                     </form>
@@ -90,8 +101,13 @@
                     @endforelse
                 </tbody>
             </table>
+
+            <div class="mt-3">
+                {{ $users->links() }}
+            </div>
         </div>
     </div>
 
 </div>
+
 @endsection

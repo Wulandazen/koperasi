@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Tambah User')
+@section('title', 'Tambah Pengguna')
 @section('page-title', 'Tambah Pengguna')
 
 @section('content')
@@ -15,6 +15,17 @@
 
         <div class="card-body">
 
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                    <strong>Data belum dapat disimpan.</strong>
+                    <ul class="mb-0">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <div class="form-group">
                 <label>Nama Lengkap</label>
                 <input type="text" name="name"
@@ -22,9 +33,6 @@
                     value="{{ old('name') }}"
                     placeholder="Masukkan nama lengkap"
                     required>
-                @error('name')
-                    <small class="text-danger">{{ $message }}</small>
-                @enderror
             </div>
 
             <div class="form-group">
@@ -34,9 +42,6 @@
                     value="{{ old('email') }}"
                     placeholder="Masukkan email"
                     required>
-                @error('email')
-                    <small class="text-danger">{{ $message }}</small>
-                @enderror
             </div>
 
             <div class="form-group">
@@ -44,9 +49,6 @@
                 <input type="password" name="password"
                     class="form-control"
                     required>
-                @error('password')
-                    <small class="text-danger">{{ $message }}</small>
-                @enderror
             </div>
 
             <div class="form-group">
@@ -63,20 +65,21 @@
                     <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>
                         Admin
                     </option>
-                    <option value="anggota" {{ old('role') == 'anggota' ? 'selected' : '' }}>
+                    <option value="anggota" {{ old('role', 'anggota') == 'anggota' ? 'selected' : '' }}>
                         Anggota
                     </option>
                 </select>
-                @error('role')
-                    <small class="text-danger">{{ $message }}</small>
-                @enderror
             </div>
 
             <div class="form-group">
                 <label>Status</label>
                 <select name="is_active" class="form-control" required>
-                    <option value="1" selected>Aktif</option>
-                    <option value="0">Nonaktif</option>
+                    <option value="1" {{ old('is_active', '1') == '1' ? 'selected' : '' }}>
+                        Aktif
+                    </option>
+                    <option value="0" {{ old('is_active') === '0' ? 'selected' : '' }}>
+                        Nonaktif
+                    </option>
                 </select>
             </div>
 
@@ -87,8 +90,7 @@
                 <i class="fas fa-save"></i> Simpan
             </button>
 
-            <a href="{{ route('users.index') }}"
-                class="btn btn-secondary">
+            <a href="{{ route('users.index') }}" class="btn btn-secondary">
                 Kembali
             </a>
         </div>

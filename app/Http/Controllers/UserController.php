@@ -4,26 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
-    // Menampilkan semua pengguna
     public function index()
     {
-        $users = User::latest()->get();
+        $users = User::latest()->paginate(10);
 
         return view('users.index', compact('users'));
     }
 
-    // Menampilkan form tambah pengguna
     public function create()
     {
         return view('users.create');
     }
 
-    // Menyimpan pengguna baru
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -42,12 +40,10 @@ class UserController extends Controller
             'is_active' => $validated['is_active'],
         ]);
 
-        return redirect()
-            ->route('users.index')
+        return redirect()->route('users.index')
             ->with('success', 'Pengguna berhasil ditambahkan.');
     }
 
-    // Menampilkan detail pengguna
     public function show(string $id)
     {
         $user = User::findOrFail($id);
@@ -55,7 +51,6 @@ class UserController extends Controller
         return view('users.show', compact('user'));
     }
 
-    // Menampilkan form edit pengguna
     public function edit(string $id)
     {
         $user = User::findOrFail($id);
@@ -63,7 +58,6 @@ class UserController extends Controller
         return view('users.edit', compact('user'));
     }
 
-    // Memperbarui data pengguna
     public function update(Request $request, string $id)
     {
         $user = User::findOrFail($id);
@@ -81,14 +75,29 @@ class UserController extends Controller
             'is_active' => ['required', 'boolean'],
         ]);
 
-        // Admin tidak boleh menonaktifkan akunnya sendiri
-        if ($user->id === $request->user()->id
-            && ! $validated['is_active']) {
-            return back()
-                ->withErrors([
-                    'is_active' => 'Kamu tidak dapat menonaktifkan akun sendiri.',
-                ])
-                ->withInput();
+        if (
+            Auth::id() === $user->id &&
+            ($validated['role'] !== 'admin' || !$validated['is_active'])
+        ) {
+            throw ValidationException::withMessages([
+                'role' => 'Anda tidak dapat menonaktifkan atau mengubah role akun sendiri.',
+            ]);
+        }
+
+        $isLastActiveAdmin = $user->role === 'admin'
+            && $user->is_active
+            && User::where('role', 'admin')
+                ->where('is_active', true)
+                ->where('id', '!=', $user->id)
+                ->doesntExist();
+
+        if (
+            $isLastActiveAdmin &&
+            ($validated['role'] !== 'admin' || !$validated['is_active'])
+        ) {
+            throw ValidationException::withMessages([
+                'role' => 'Admin aktif terakhir tidak dapat dinonaktifkan atau diubah role-nya.',
+            ]);
         }
 
         $user->name = $validated['name'];
@@ -96,33 +105,42 @@ class UserController extends Controller
         $user->role = $validated['role'];
         $user->is_active = $validated['is_active'];
 
-        if (! empty($validated['password'])) {
+        if (!empty($validated['password'])) {
             $user->password = $validated['password'];
         }
 
         $user->save();
 
-        return redirect()
-            ->route('users.index')
+        return redirect()->route('users.index')
             ->with('success', 'Data pengguna berhasil diperbarui.');
     }
 
-    // Menghapus pengguna
     public function destroy(string $id)
     {
         $user = User::findOrFail($id);
 
-        // Admin tidak boleh menghapus akun sendiri
-        if ($user->id === auth()->id()) {
-            return redirect()
-                ->route('users.index')
-                ->with('error', 'Kamu tidak dapat menghapus akun sendiri.');
+        if (Auth::id() === $user->id) {
+            return back()->withErrors([
+                'user' => 'Anda tidak dapat menghapus akun sendiri.',
+            ]);
+        }
+
+        $isLastActiveAdmin = $user->role === 'admin'
+            && $user->is_active
+            && User::where('role', 'admin')
+                ->where('is_active', true)
+                ->where('id', '!=', $user->id)
+                ->doesntExist();
+
+        if ($isLastActiveAdmin) {
+            return back()->withErrors([
+                'user' => 'Admin aktif terakhir tidak dapat dihapus.',
+            ]);
         }
 
         $user->delete();
 
-        return redirect()
-            ->route('users.index')
+        return redirect()->route('users.index')
             ->with('success', 'Pengguna berhasil dihapus.');
     }
 }

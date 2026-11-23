@@ -21,28 +21,20 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        $credentials['is_active'] = true;
+
+        if (! Auth::attempt(
+            $credentials,
+            $request->boolean('remember')
+        )) {
             return back()
                 ->withErrors([
-                    'email' => 'Email atau password salah.',
+                    'email' => 'Email atau password salah, atau akun tidak aktif.',
                 ])
                 ->onlyInput('email');
         }
 
         $request->session()->regenerate();
-
-        if (! $request->user()->is_active) {
-            Auth::logout();
-
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect()
-                ->route('login')
-                ->withErrors([
-                    'email' => 'Akun kamu tidak aktif.',
-                ]);
-        }
 
         return redirect()->intended(route('dashboard'));
     }

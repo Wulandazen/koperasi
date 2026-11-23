@@ -7,6 +7,7 @@ use App\Http\Controllers\SimpananController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PinjamanController;
+use App\Http\Controllers\AngsuranController;
 
 // Halaman utama
 Route::get('/', function () {
@@ -34,7 +35,28 @@ Route::middleware('auth')->group(function () {
 
     // Dashboard
     Route::get('/dashboard', function () {
-        return view('dashboard');
+
+    $totalAnggota = \App\Models\Anggota::count();
+
+    $totalSimpanan = \App\Models\Simpanan::where(
+        'status',
+        'terverifikasi'
+    )->sum('nominal');
+
+    $totalPinjaman = \App\Models\Pinjaman::count();
+
+    $totalAngsuran = \App\Models\Angsuran::where(
+        'status',
+        'dibayar'
+    )->count();
+
+    return view('dashboard', compact(
+        'totalAnggota',
+        'totalSimpanan',
+        'totalPinjaman',
+        'totalAngsuran'
+    ));
+
     })->name('dashboard');
 
 
@@ -84,6 +106,15 @@ Route::middleware('auth')->group(function () {
     Route::patch('/pinjaman/{id}/lunas',
         [PinjamanController::class, 'lunas']
     )->name('pinjaman.lunas');
+
+    Route::get('/angsuran', [AngsuranController::class, 'index'])
+    ->name('angsuran.index');
+
+    Route::get('/angsuran/{id}', [AngsuranController::class, 'show'])
+        ->name('angsuran.show');
+
+    Route::post('/angsuran/{id}/bayar', [AngsuranController::class, 'bayar'])
+        ->name('angsuran.bayar');
 
 
     // =====================================

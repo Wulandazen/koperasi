@@ -121,7 +121,7 @@ class SimpananController extends Controller
     {
         $simpanan->load(['anggota', 'pembuat', 'verifikator']);
 
-        return view('simpanans.show', compact('simpanan'));
+        return view('simpanan.show', compact('simpanan'));
     }
 
     public function edit(Simpanan $simpanan)

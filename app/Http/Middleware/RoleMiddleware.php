@@ -11,13 +11,15 @@ class RoleMiddleware
     public function handle(
         Request $request,
         Closure $next,
-        string $role
+        string ...$roles
     ): Response {
-        if (! $request->user()) {
+        $user = $request->user();
+
+        if (! $user) {
             return redirect()->route('login');
         }
 
-        if (! $request->user()->is_active) {
+        if (! $user->is_active) {
             auth()->logout();
 
             $request->session()->invalidate();
@@ -30,11 +32,10 @@ class RoleMiddleware
                 ]);
         }
 
-        if ($request->user()->role !== $role) {
+        if (! in_array($user->role, $roles, true)) {
             abort(403, 'Kamu tidak memiliki akses ke halaman ini.');
         }
 
         return $next($request);
     }
 }
-

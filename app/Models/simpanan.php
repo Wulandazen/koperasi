@@ -40,19 +40,14 @@ class Simpanan extends Model
         );
     }
 
-    public function pembuat(): BelongsTo
+        public function pembuat(): BelongsTo
     {
-        return $this->belongsTo(
-            User::class,
-            'dibuat_oleh'
-        );
+        return $this->belongsTo(User::class, 'dibuat_oleh');
     }
 
     public function verifikator(): BelongsTo
     {
-        return $this->belongsTo(
-            User::class,
-            'diverifikasi_oleh'
-        );
+        return $this->belongsTo(User::class, 'diverifikasi_oleh');
     }
+
 }

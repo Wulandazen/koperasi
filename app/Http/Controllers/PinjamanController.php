@@ -7,6 +7,8 @@ use App\Models\Anggota;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
+use App\Models\Angsuran;
+use Illuminate\Support\Facades\DB;
 
 class PinjamanController extends Controller
 {
@@ -203,36 +205,87 @@ public function index(Request $request)
     // Mencairkan pinjaman
     public function cairkan($id)
     {
-        $pinjaman = Pinjaman::findOrFail($id);
+        DB::transaction(function () use ($id) {
+            $pinjaman = Pinjaman::whereKey($id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($pinjaman->status !== 'disetujui') {
-            return back()->with('error', 'Pinjaman belum disetujui atau sudah diproses.');
-        }
+            if ($pinjaman->status !== 'disetujui') {
+                abort(422, 'Pinjaman belum disetujui atau sudah dicairkan.');
+            }
 
-        $pinjaman->update([
-            'status' => 'berjalan',
-            'tanggal_pencairan' => now()->toDateString(),
-        ]);
+            $pokok = (float) $pinjaman->jumlah_disetujui;
+            $tenor = (int) $pinjaman->tenor_bulan;
+            $bungaPersen = (float) $pinjaman->bunga_persen;
 
-        return redirect()->route('pinjaman.show', $id)
-            ->with('success', 'Pinjaman berhasil dicairkan.');
+            if ($pokok <= 0 || $tenor <= 0) {
+                abort(422, 'Jumlah pinjaman atau tenor tidak valid.');
+            }
+
+            if (Angsuran::where('pinjaman_id', $pinjaman->id)->exists()) {
+                abort(422, 'Jadwal angsuran sudah tersedia.');
+            }
+
+            $totalBunga = round(
+                $pokok * ($bungaPersen / 100) * $tenor,
+                2
+            );
+
+            $pokokPerBulan = round($pokok / $tenor, 2);
+            $bungaPerBulan = round($totalBunga / $tenor, 2);
+
+            $sisaPokok = $pokok;
+            $sisaBunga = $totalBunga;
+
+            $tanggalCair = now();
+
+            for ($i = 1; $i <= $tenor; $i++) {
+                $pokokAngsuran = $i === $tenor
+                    ? $sisaPokok
+                    : $pokokPerBulan;
+
+                $bungaAngsuran = $i === $tenor
+                    ? $sisaBunga
+                    : $bungaPerBulan;
+
+                $totalTagihan = round(
+                    $pokokAngsuran + $bungaAngsuran,
+                    2
+                );
+
+                Angsuran::create([
+                    'pinjaman_id' => $pinjaman->id,
+                    'angsuran_ke' => $i,
+                    'tanggal_jatuh_tempo' => $tanggalCair
+                        ->copy()
+                        ->addMonthsNoOverflow($i)
+                        ->toDateString(),
+                    'nominal_tagihan' => $totalTagihan,
+                    'nominal_dibayar' => 0,
+                    'denda' => 0,
+                    'status' => 'menunggu',
+                ]);
+
+                $sisaPokok = round(
+                    $sisaPokok - $pokokAngsuran,
+                    2
+                );
+
+                $sisaBunga = round(
+                    $sisaBunga - $bungaAngsuran,
+                    2
+                );
+            }
+
+            $pinjaman->update([
+                'status' => 'berjalan',
+                'tanggal_pencairan' => $tanggalCair->toDateString(),
+            ]);
+        });
+
+        return redirect()
+            ->route('pinjaman.show', $id)
+            ->with('success', 'Pinjaman berhasil dicairkan dan jadwal angsuran berhasil dibuat.');
     }
 
-    // Menandai pinjaman lunas
-    public function lunas($id)
-    {
-        $pinjaman = Pinjaman::findOrFail($id);
-
-        if ($pinjaman->status !== 'berjalan') {
-            return back()->with('error', 'Pinjaman belum dicairkan atau sudah lunas.');
-        }
-
-        $pinjaman->update([
-            'status' => 'lunas',
-            'lunas_at' => now(),
-        ]);
-
-        return redirect()->route('pinjaman.show', $id)
-            ->with('success', 'Pinjaman berhasil ditandai lunas.');
-    }
 }

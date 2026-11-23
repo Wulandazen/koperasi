@@ -6,94 +6,86 @@
 
 @section('content')
 
-    <div class="row">
+<div class="row">
 
-        <!-- Card Data Anggota -->
-        <div class="col-lg-4 col-12">
-            <div class="small-box bg-info">
-
-                <div class="inner">
-                    <h3>Anggota</h3>
-                    <p>Data Anggota Koperasi</p>
-                </div>
-
-                <div class="icon">
-                    <i class="fas fa-users"></i>
-                </div>
-
-                <a href="{{ route('anggotas.index') }}"
-                   class="small-box-footer">
-                    Lihat Data
-                    <i class="fas fa-arrow-circle-right"></i>
-                </a>
-
+    <!-- Total Anggota -->
+    <div class="col-lg-3 col-6">
+        <div class="small-box bg-info">
+            <div class="inner">
+                <h3>{{ $totalAnggota }}</h3>
+                <p>Total Anggota</p>
             </div>
+            <div class="icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <a href="{{ route('anggotas.index') }}" class="small-box-footer">
+                Lihat Data <i class="fas fa-arrow-circle-right"></i>
+            </a>
         </div>
-
-
-        <!-- Card Simpanan -->
-        <div class="col-lg-4 col-12">
-            <div class="small-box bg-success">
-
-                <div class="inner">
-                    <h3>Simpanan</h3>
-                    <p>Transaksi Simpanan Anggota</p>
-                </div>
-
-                <div class="icon">
-                    <i class="fas fa-wallet"></i>
-                </div>
-
-                <a href="{{ route('simpanans.index') }}"
-                   class="small-box-footer">
-                    Lihat Simpanan
-                    <i class="fas fa-arrow-circle-right"></i>
-                </a>
-
-            </div>
-        </div>
-
-
-        <!-- Card Manajemen User: Khusus Admin -->
-        @if (auth()->user()?->role === 'admin')
-            <div class="col-lg-4 col-12">
-                <div class="small-box bg-warning">
-
-                    <div class="inner">
-                        <h3>Pengguna</h3>
-                        <p>Manajemen User</p>
-                    </div>
-
-                    <div class="icon">
-                        <i class="fas fa-user-cog"></i>
-                    </div>
-
-                    <a href="{{ route('users.index') }}"
-                       class="small-box-footer">
-                        Kelola User
-                        <i class="fas fa-arrow-circle-right"></i>
-                    </a>
-
-                </div>
-            </div>
-        @endif
-
     </div>
 
-
-    <!-- Card Selamat Datang -->
-    <div class="card">
-
-        <div class="card-header">
-            <h3 class="card-title">Selamat Datang</h3>
+    <!-- Total Simpanan -->
+    <div class="col-lg-3 col-6">
+        <div class="small-box bg-success">
+            <div class="inner">
+                <h3 style="font-size: 23px">
+                    Rp{{ number_format($totalSimpanan, 0, ',', '.') }}
+                </h3>
+                <p>Total Simpanan Terverifikasi</p>
+            </div>
+            <div class="icon">
+                <i class="fas fa-wallet"></i>
+            </div>
+            <a href="{{ route('simpanans.index') }}" class="small-box-footer">
+                Lihat Simpanan <i class="fas fa-arrow-circle-right"></i>
+            </a>
         </div>
-
-        <div class="card-body">
-            Selamat datang,
-            <strong>{{ auth()->user()->name }}</strong>,
-            di aplikasi KoperasiKu.
-        </div>
-
     </div>
+
+    <!-- Total Pinjaman -->
+    <div class="col-lg-3 col-6">
+        <div class="small-box bg-warning">
+            <div class="inner">
+                <h3>{{ $totalPinjaman }}</h3>
+                <p>Total Pengajuan Pinjaman</p>
+            </div>
+            <div class="icon">
+                <i class="fas fa-hand-holding-usd"></i>
+            </div>
+            <a href="{{ route('pinjaman.index') }}" class="small-box-footer">
+                Lihat Pinjaman <i class="fas fa-arrow-circle-right"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Total Angsuran -->
+    <div class="col-lg-3 col-6">
+        <div class="small-box bg-danger">
+            <div class="inner">
+                <h3>{{ $totalAngsuran }}</h3>
+                <p>Angsuran Sudah Dibayar</p>
+            </div>
+            <div class="icon">
+                <i class="fas fa-money-check-alt"></i>
+            </div>
+            <a href="{{ route('angsuran.index') }}" class="small-box-footer">
+                Lihat Angsuran <i class="fas fa-arrow-circle-right"></i>
+            </a>
+        </div>
+    </div>
+
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Selamat Datang</h3>
+    </div>
+
+    <div class="card-body">
+        Selamat datang,
+        <strong>{{ auth()->user()->name }}</strong>,
+        di aplikasi KoperasiKu.
+    </div>
+</div>
 
 @endsection

@@ -88,7 +88,7 @@
                     <ul class="nav nav-pills nav-sidebar flex-column"
                         data-widget="treeview" role="menu" data-accordion="false">
 
-                        <!-- Dashboard -->
+                        {{-- DASHBOARD: SEMUA ROLE --}}
                         <li class="nav-item">
                             <a href="{{ route('dashboard') }}"
                                 class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
@@ -97,44 +97,91 @@
                             </a>
                         </li>
 
-                        <!-- Data Anggota -->
-                        <li class="nav-item">
-                            <a href="{{ route('anggotas.index') }}"
-                                class="nav-link {{ request()->routeIs('anggotas.*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-users"></i>
-                                <p>Data Anggota</p>
-                            </a>
-                        </li>
-
-                        <!-- Simpanan -->
-                        <li class="nav-item">
-                            <a href="{{ route('simpanans.index') }}"
-                                class="nav-link {{ request()->routeIs('simpanans.*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-wallet"></i>
-                                <p>Simpanan</p>
-                            </a>
-                        </li>
-
-                        <!-- Pinjaman -->
-                        <li class="nav-item">
-                            <a href="{{ route('pinjaman.index') }}"
-                                class="nav-link {{ request()->routeIs('pinjaman.*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-hand-holding-usd"></i>
-                                <p>Pinjaman</p>
-                            </a>
-                        </li>
-
-                        <!-- Angsuran -->
-                        <li class="nav-item">
-                            <a href="{{ route('angsuran.index') }}"
-                                class="nav-link {{ request()->routeIs('angsuran.*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-money-check-alt"></i>
-                                <p>Angsuran</p>
-                            </a>
-                        </li>
-
-                        <!-- Manajemen User: Khusus Admin -->
                         @auth
+
+                            {{-- DATA ANGGOTA: ADMIN DAN PENGURUS --}}
+                            @if (in_array(auth()->user()->role, ['admin', 'pengurus']))
+                                <li class="nav-item">
+                                    <a href="{{ route('anggotas.index') }}"
+                                        class="nav-link {{ request()->routeIs('anggotas.*') ? 'active' : '' }}">
+                                        <i class="nav-icon fas fa-users"></i>
+                                        <p>Data Anggota</p>
+                                    </a>
+                                </li>
+                            @endif
+
+                            {{-- SIMPANAN: SEMUA ROLE --}}
+                            <li class="nav-item">
+                                <a href="{{ route('simpanans.index') }}"
+                                    class="nav-link {{ request()->routeIs('simpanans.*') ? 'active' : '' }}">
+                                    <i class="nav-icon fas fa-wallet"></i>
+                                    <p>Simpanan</p>
+                                </a>
+                            </li>
+
+                            {{-- PINJAMAN: SEMUA ROLE --}}
+                            <li class="nav-item">
+                                <a href="{{ route('pinjaman.index') }}"
+                                    class="nav-link {{ request()->routeIs('pinjaman.*') ? 'active' : '' }}">
+                                    <i class="nav-icon fas fa-hand-holding-usd"></i>
+                                    <p>Pinjaman</p>
+                                </a>
+                            </li>
+
+                            {{-- ANGSURAN: SEMUA ROLE --}}
+                            <li class="nav-item">
+                                <a href="{{ route('angsuran.index') }}"
+                                    class="nav-link {{ request()->routeIs('angsuran.*') ? 'active' : '' }}">
+                                    <i class="nav-icon fas fa-money-check-alt"></i>
+                                    <p>Angsuran</p>
+                                </a>
+                            </li>
+
+                            {{-- LAPORAN: ADMIN DAN PENGURUS --}}
+                            @if (in_array(auth()->user()->role, ['admin', 'pengurus']))
+                                <li class="nav-item has-treeview
+                                    {{ request()->routeIs('laporan.*') ? 'menu-open' : '' }}">
+
+                                    <a href="#"
+                                        class="nav-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}">
+                                        <i class="nav-icon fas fa-chart-bar"></i>
+                                        <p>
+                                            Laporan
+                                            <i class="right fas fa-angle-left"></i>
+                                        </p>
+                                    </a>
+
+                                    <ul class="nav nav-treeview">
+
+                                        <li class="nav-item">
+                                            <a href="{{ route('laporan.pinjaman') }}"
+                                                class="nav-link {{ request()->routeIs('laporan.pinjaman') ? 'active' : '' }}">
+                                                <i class="far fa-circle nav-icon"></i>
+                                                <p>Laporan Pinjaman</p>
+                                            </a>
+                                        </li>
+
+                                        <li class="nav-item">
+                                            <a href="{{ route('laporan.simpanan') }}"
+                                                class="nav-link {{ request()->routeIs('laporan.simpanan') ? 'active' : '' }}">
+                                                <i class="far fa-circle nav-icon"></i>
+                                                <p>Laporan Simpanan</p>
+                                            </a>
+                                        </li>
+
+                                        <li class="nav-item">
+                                            <a href="{{ route('laporan.angsuran') }}"
+                                                class="nav-link {{ request()->routeIs('laporan.angsuran') ? 'active' : '' }}">
+                                                <i class="far fa-circle nav-icon"></i>
+                                                <p>Laporan Angsuran</p>
+                                            </a>
+                                        </li>
+
+                                    </ul>
+                                </li>
+                            @endif
+
+                            {{-- MANAJEMEN USER: KHUSUS ADMIN --}}
                             @if (auth()->user()->role === 'admin')
                                 <li class="nav-item">
                                     <a href="{{ route('users.index') }}"
@@ -144,6 +191,7 @@
                                     </a>
                                 </li>
                             @endif
+
                         @endauth
 
                     </ul>

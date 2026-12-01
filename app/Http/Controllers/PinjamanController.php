@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Pinjaman;
 use App\Models\Anggota;
 use App\Models\Angsuran;
+use App\Services\AngsuranService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
@@ -13,17 +14,66 @@ use Illuminate\Validation\ValidationException;
 
 class PinjamanController extends Controller
 {
+    /**
+     * Memastikan hanya admin dan pengurus yang dapat mengelola pinjaman.
+     */
+    private function authorizeManagement(): void
+    {
+        abort_unless(
+            Auth::user()->hasAnyRole(['admin', 'pengurus']),
+            403,
+            'Anda tidak memiliki akses untuk mengelola pinjaman.'
+        );
+    }
+
+    /**
+     * Memastikan user hanya dapat melihat pinjaman miliknya sendiri.
+     */
+    private function authorizeView(Pinjaman $pinjaman): void
+    {
+        $user = Auth::user();
+
+        if ($user->hasAnyRole(['admin', 'pengurus'])) {
+            return;
+        }
+
+        abort_unless(
+            $user->role === 'user'
+            && $user->anggota_id !== null
+            && (int) $user->anggota_id === (int) $pinjaman->anggota_id,
+            403,
+            'Anda tidak memiliki akses untuk melihat pinjaman ini.'
+        );
+    }
+
     // Menampilkan daftar pinjaman
     public function index(Request $request)
     {
+        $user = Auth::user();
+
         $search = $request->input('search');
         $status = $request->input('status');
 
-        $pinjamans = Pinjaman::with([
+        $query = Pinjaman::with([
             'anggota',
             'pembuat',
             'pengurus',
-        ])
+        ]);
+
+        // User hanya melihat pinjaman miliknya sendiri.
+        if ($user->role === 'user') {
+            abort_if(
+                $user->anggota_id === null,
+                403,
+                'Akun Anda belum terhubung dengan data anggota.'
+            );
+
+            $query->where('anggota_id', $user->anggota_id);
+        } else {
+            $this->authorizeManagement();
+        }
+
+        $pinjamans = $query
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('kode_pinjaman', 'like', "%{$search}%")
@@ -42,12 +92,18 @@ class PinjamanController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('pinjaman.index', compact('pinjamans', 'search', 'status'));
+        return view('pinjaman.index', compact(
+            'pinjamans',
+            'search',
+            'status'
+        ));
     }
 
     // Form pengajuan pinjaman
     public function create()
     {
+        $this->authorizeManagement();
+
         $anggotas = Anggota::where('status', 'aktif')
             ->orderBy('nama')
             ->get();
@@ -58,6 +114,8 @@ class PinjamanController extends Controller
     // Menyimpan pengajuan pinjaman
     public function store(Request $request)
     {
+        $this->authorizeManagement();
+
         $validated = $request->validate([
             'anggota_id' => ['required', 'exists:anggota,id,status,aktif'],
             'nominal_pinjaman' => ['required', 'numeric', 'min:1'],
@@ -98,12 +156,16 @@ class PinjamanController extends Controller
             'angsuran',
         ])->findOrFail($id);
 
+        $this->authorizeView($pinjaman);
+
         return view('pinjaman.show', compact('pinjaman'));
     }
 
     // Form edit pinjaman
     public function edit(string $id)
     {
+        $this->authorizeManagement();
+
         $pinjaman = Pinjaman::findOrFail($id);
 
         if (!$pinjaman->isDiajukan()) {
@@ -122,6 +184,8 @@ class PinjamanController extends Controller
     // Memperbarui pengajuan
     public function update(Request $request, string $id)
     {
+        $this->authorizeManagement();
+
         $validated = $request->validate([
             'anggota_id' => ['required', 'exists:anggota,id,status,aktif'],
             'nominal_pinjaman' => ['required', 'numeric', 'min:1'],
@@ -153,6 +217,8 @@ class PinjamanController extends Controller
     // Menghapus pengajuan
     public function destroy(string $id)
     {
+        $this->authorizeManagement();
+
         DB::transaction(function () use ($id) {
             $pinjaman = Pinjaman::whereKey($id)
                 ->lockForUpdate()
@@ -175,6 +241,8 @@ class PinjamanController extends Controller
     // Menyetujui pinjaman
     public function setujui(Request $request, string $id)
     {
+        $this->authorizeManagement();
+
         $validated = $request->validate([
             'jumlah_disetujui' => ['required', 'numeric', 'min:1'],
             'catatan_persetujuan' => ['nullable', 'string', 'max:2000'],
@@ -214,6 +282,8 @@ class PinjamanController extends Controller
     // Menolak pinjaman
     public function tolak(Request $request, string $id)
     {
+        $this->authorizeManagement();
+
         $validated = $request->validate([
             'catatan_persetujuan' => ['required', 'string', 'max:2000'],
         ]);
@@ -243,9 +313,11 @@ class PinjamanController extends Controller
     }
 
     // Mencairkan pinjaman dan membuat jadwal angsuran
-    public function cairkan(string $id)
+    public function cairkan(string $id, AngsuranService $angsuranService)
     {
-        DB::transaction(function () use ($id) {
+        $this->authorizeManagement();
+
+        DB::transaction(function () use ($id, $angsuranService) {
             $pinjaman = Pinjaman::whereKey($id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -254,11 +326,7 @@ class PinjamanController extends Controller
                 abort(422, 'Pinjaman belum disetujui atau sudah dicairkan.');
             }
 
-            $pokok = (float) $pinjaman->jumlah_disetujui;
-            $tenor = (int) $pinjaman->tenor_bulan;
-            $bungaPersen = (float) $pinjaman->bunga_persen;
-
-            if ($pokok <= 0 || $tenor <= 0) {
+            if ((float) $pinjaman->jumlah_disetujui <= 0 || (int) $pinjaman->tenor_bulan <= 0) {
                 abort(422, 'Jumlah pinjaman atau tenor tidak valid.');
             }
 
@@ -266,53 +334,13 @@ class PinjamanController extends Controller
                 abort(422, 'Jadwal angsuran sudah tersedia.');
             }
 
-            $totalBunga = round(
-                $pokok * ($bungaPersen / 100) * $tenor,
-                2
-            );
-
-            $pokokPerBulan = round($pokok / $tenor, 2);
-            $bungaPerBulan = round($totalBunga / $tenor, 2);
-
-            $sisaPokok = $pokok;
-            $sisaBunga = $totalBunga;
-            $tanggalCair = now();
-
-            for ($i = 1; $i <= $tenor; $i++) {
-                $pokokAngsuran = $i === $tenor
-                    ? $sisaPokok
-                    : $pokokPerBulan;
-
-                $bungaAngsuran = $i === $tenor
-                    ? $sisaBunga
-                    : $bungaPerBulan;
-
-                $totalTagihan = round(
-                    $pokokAngsuran + $bungaAngsuran,
-                    2
-                );
-
-                Angsuran::create([
-                    'pinjaman_id' => $pinjaman->id,
-                    'angsuran_ke' => $i,
-                    'tanggal_jatuh_tempo' => $tanggalCair
-                        ->copy()
-                        ->addMonthsNoOverflow($i)
-                        ->toDateString(),
-                    'nominal_tagihan' => $totalTagihan,
-                    'nominal_dibayar' => 0,
-                    'denda' => 0,
-                    'status' => 'menunggu',
-                ]);
-
-                $sisaPokok = round($sisaPokok - $pokokAngsuran, 2);
-                $sisaBunga = round($sisaBunga - $bungaAngsuran, 2);
-            }
-
             $pinjaman->update([
                 'status' => 'berjalan',
-                'tanggal_pencairan' => $tanggalCair->toDateString(),
+                'tanggal_pencairan' => now()->toDateString(),
             ]);
+
+            // Membuat jadwal angsuran menggunakan service terbaru.
+            $angsuranService->generate($pinjaman);
         });
 
         return redirect()

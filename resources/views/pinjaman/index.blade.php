@@ -1,9 +1,13 @@
-
 @extends('layouts.app')
 
 @section('title', 'Data Pinjaman')
 
 @section('content')
+
+@php
+    $user = auth()->user();
+    $isPengelola = $user->hasAnyRole(['admin', 'pengurus']);
+@endphp
 
 <div class="container-fluid py-4">
 
@@ -19,10 +23,12 @@
             </p>
         </div>
 
-        <a href="{{ route('pinjaman.create') }}" class="btn btn-primary mt-2">
-            <i class="fas fa-plus mr-1"></i>
-            Tambah Pinjaman
-        </a>
+        @if ($isPengelola)
+            <a href="{{ route('pinjaman.create') }}" class="btn btn-primary mt-2">
+                <i class="fas fa-plus mr-1"></i>
+                Tambah Pinjaman
+            </a>
+        @endif
     </div>
 
     {{-- NOTIFIKASI --}}
@@ -108,6 +114,7 @@
                     <h4 class="font-weight-bold mb-0">
                         {{ $pinjamans->count() }}
                     </h4>
+
                     <small class="text-muted">Data pada halaman ini</small>
                 </div>
             </div>
@@ -151,28 +158,23 @@
 
                             <option value="">Semua Status</option>
 
-                            <option value="diajukan"
-                                {{ $status == 'diajukan' ? 'selected' : '' }}>
+                            <option value="diajukan" {{ $status == 'diajukan' ? 'selected' : '' }}>
                                 Diajukan
                             </option>
 
-                            <option value="disetujui"
-                                {{ $status == 'disetujui' ? 'selected' : '' }}>
+                            <option value="disetujui" {{ $status == 'disetujui' ? 'selected' : '' }}>
                                 Disetujui
                             </option>
 
-                            <option value="ditolak"
-                                {{ $status == 'ditolak' ? 'selected' : '' }}>
+                            <option value="ditolak" {{ $status == 'ditolak' ? 'selected' : '' }}>
                                 Ditolak
                             </option>
 
-                            <option value="berjalan"
-                                {{ $status == 'berjalan' ? 'selected' : '' }}>
+                            <option value="berjalan" {{ $status == 'berjalan' ? 'selected' : '' }}>
                                 Berjalan
                             </option>
 
-                            <option value="lunas"
-                                {{ $status == 'lunas' ? 'selected' : '' }}>
+                            <option value="lunas" {{ $status == 'lunas' ? 'selected' : '' }}>
                                 Lunas
                             </option>
 
@@ -186,8 +188,7 @@
                             Cari
                         </button>
 
-                        <a href="{{ route('pinjaman.index') }}"
-                           class="btn btn-secondary">
+                        <a href="{{ route('pinjaman.index') }}" class="btn btn-secondary">
                             <i class="fas fa-sync-alt mr-1"></i>
                             Reset
                         </a>
@@ -236,27 +237,22 @@
 
                         <tr>
 
-                            {{-- NOMOR --}}
                             <td class="text-center">
                                 {{ $pinjamans->firstItem() + $loop->index }}
                             </td>
 
-                            {{-- KODE --}}
                             <td>
                                 <strong>{{ $item->kode_pinjaman }}</strong>
                             </td>
 
-                            {{-- ANGGOTA --}}
                             <td>
                                 {{ $item->anggota->nama ?? '-' }}
                             </td>
 
-                            {{-- NOMINAL --}}
                             <td>
                                 Rp {{ number_format($item->nominal_pinjaman, 0, ',', '.') }}
                             </td>
 
-                            {{-- JUMLAH DISETUJUI --}}
                             <td>
                                 @if ($item->jumlah_disetujui !== null)
                                     <span class="text-success font-weight-bold">
@@ -267,20 +263,17 @@
                                 @endif
                             </td>
 
-                            {{-- TENOR --}}
                             <td>
                                 {{ $item->tenor_bulan }} Bulan
                             </td>
 
-                            {{-- BUNGA --}}
                             <td>
                                 {{ $item->bunga_persen }}%
                             </td>
 
-                            {{-- TANGGAL --}}
                             <td>
                                 {{ $item->tanggal_pengajuan
-                                    ? $item->tanggal_pengajuan->format('d-m-Y')
+                                    ? \Carbon\Carbon::parse($item->tanggal_pengajuan)->format('d-m-Y')
                                     : '-' }}
                             </td>
 
@@ -336,21 +329,23 @@
                             {{-- AKSI --}}
                             <td class="text-nowrap">
 
-                                {{-- DETAIL --}}
-                                <a href="{{ route('pinjaman.show', $item->id) }}"
-                                   class="btn btn-info btn-sm"
-                                   title="Detail">
-
+                                {{-- DETAIL UNTUK SEMUA ROLE YANG BERHAK --}}
+                                <a
+                                    href="{{ route('pinjaman.show', $item->id) }}"
+                                    class="btn btn-info btn-sm"
+                                    title="Detail"
+                                >
                                     <i class="fas fa-eye"></i>
                                 </a>
 
-                                {{-- EDIT DAN HAPUS --}}
-                                @if ($item->isDiajukan())
+                                {{-- EDIT DAN HAPUS KHUSUS ADMIN DAN PENGURUS --}}
+                                @if ($isPengelola && $item->isDiajukan())
 
-                                    <a href="{{ route('pinjaman.edit', $item->id) }}"
-                                       class="btn btn-warning btn-sm"
-                                       title="Edit">
-
+                                    <a
+                                        href="{{ route('pinjaman.edit', $item->id) }}"
+                                        class="btn btn-warning btn-sm"
+                                        title="Edit"
+                                    >
                                         <i class="fas fa-edit"></i>
                                     </a>
 
@@ -364,12 +359,12 @@
                                         @csrf
                                         @method('DELETE')
 
-                                        <button type="submit"
-                                                class="btn btn-danger btn-sm"
-                                                title="Hapus">
-
+                                        <button
+                                            type="submit"
+                                            class="btn btn-danger btn-sm"
+                                            title="Hapus"
+                                        >
                                             <i class="fas fa-trash"></i>
-
                                         </button>
 
                                     </form>
@@ -391,13 +386,15 @@
                                     Data pinjaman tidak ditemukan.
                                 </p>
 
-                                <a href="{{ route('pinjaman.create') }}"
-                                   class="btn btn-primary btn-sm mt-3">
-
-                                    <i class="fas fa-plus mr-1"></i>
-                                    Tambah Pinjaman
-
-                                </a>
+                                @if ($isPengelola)
+                                    <a
+                                        href="{{ route('pinjaman.create') }}"
+                                        class="btn btn-primary btn-sm mt-3"
+                                    >
+                                        <i class="fas fa-plus mr-1"></i>
+                                        Tambah Pinjaman
+                                    </a>
+                                @endif
 
                             </td>
                         </tr>
@@ -414,7 +411,6 @@
         <div class="card-footer clearfix">
 
             <div class="float-left text-muted mt-2">
-
                 Menampilkan
                 {{ $pinjamans->firstItem() ?? 0 }}
                 sampai
@@ -422,13 +418,10 @@
                 dari
                 {{ $pinjamans->total() }}
                 data pinjaman.
-
             </div>
 
             <div class="float-right">
-
                 {{ $pinjamans->links() }}
-
             </div>
 
         </div>

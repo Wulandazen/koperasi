@@ -7,10 +7,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Anggota extends Model
 {
-    // Nama tabel database
     protected $table = 'anggota';
 
-    // Kolom yang dapat diisi
     protected $fillable = [
         'no_anggota',
         'nik',
@@ -25,7 +23,6 @@ class Anggota extends Model
         'status',
     ];
 
-    // Konversi tipe data tanggal
     protected function casts(): array
     {
         return [
@@ -34,13 +31,11 @@ class Anggota extends Model
         ];
     }
 
-    // Relasi anggota dengan simpanan
     public function simpanan(): HasMany
     {
         return $this->hasMany(Simpanan::class, 'anggota_id');
     }
 
-    // Relasi anggota dengan pinjaman
     public function pinjaman(): HasMany
     {
         return $this->hasMany(Pinjaman::class, 'anggota_id');

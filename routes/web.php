@@ -10,6 +10,11 @@ use App\Http\Controllers\PinjamanController;
 use App\Http\Controllers\AngsuranController;
 use App\Http\Controllers\LaporanController;
 
+use App\Models\Anggota;
+use App\Models\Simpanan;
+use App\Models\Pinjaman;
+use App\Models\Angsuran;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -39,6 +44,12 @@ Route::middleware('guest')->group(function () {
 });
 
 
+/*
+|--------------------------------------------------------------------------
+| ROUTE SETELAH LOGIN
+|--------------------------------------------------------------------------
+*/
+
 Route::middleware('auth')->group(function () {
 
     /*
@@ -58,7 +69,24 @@ Route::middleware('auth')->group(function () {
     */
 
     Route::get('/dashboard', function () {
-        return view('dashboard');
+
+        $totalAnggota = Anggota::count();
+
+        $totalSimpanan = Simpanan::where('status', 'terverifikasi')
+            ->sum('nominal');
+
+        $totalPinjaman = Pinjaman::count();
+
+        $totalAngsuran = Angsuran::where('status', 'lunas')
+            ->count();
+
+        return view('dashboard', compact(
+            'totalAnggota',
+            'totalSimpanan',
+            'totalPinjaman',
+            'totalAngsuran'
+        ));
+
     })->name('dashboard');
 
 
@@ -132,7 +160,6 @@ Route::middleware('auth')->group(function () {
     */
 
     Route::middleware('role:admin,pengurus')->group(function () {
-
 
         /*
         |--------------------------------------------------------------------------

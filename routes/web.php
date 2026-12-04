@@ -11,18 +11,22 @@ use App\Http\Controllers\AngsuranController;
 use App\Http\Controllers\LaporanController;
 
 
-// ==========================================
-// HALAMAN UTAMA
-// ==========================================
+/*
+|--------------------------------------------------------------------------
+| HALAMAN UTAMA
+|--------------------------------------------------------------------------
+*/
 
 Route::get('/', function () {
-    return redirect()->route('dashboard');
+    return redirect()->route('login');
 });
 
 
-// ==========================================
-// AUTENTIKASI
-// ==========================================
+/*
+|--------------------------------------------------------------------------
+| AUTHENTICATION
+|--------------------------------------------------------------------------
+*/
 
 Route::middleware('guest')->group(function () {
 
@@ -30,277 +34,235 @@ Route::middleware('guest')->group(function () {
         ->name('login');
 
     Route::post('/login', [AuthController::class, 'login'])
-        ->name('login.submit');
+        ->name('login.process');
 
 });
 
 
-// ==========================================
-// LOGOUT
-// ==========================================
-
-Route::post('/logout', [AuthController::class, 'logout'])
-    ->middleware('auth')
-    ->name('logout');
-
-
-// ==========================================
-// SEMUA PENGGUNA YANG SUDAH LOGIN
-// ==========================================
-
 Route::middleware('auth')->group(function () {
 
-    // ==========================================
-    // DASHBOARD
-    // ==========================================
+    /*
+    |--------------------------------------------------------------------------
+    | LOGOUT
+    |--------------------------------------------------------------------------
+    */
+
+    Route::post('/logout', [AuthController::class, 'logout'])
+        ->name('logout');
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | DASHBOARD
+    |--------------------------------------------------------------------------
+    */
 
     Route::get('/dashboard', function () {
-
-        $user = auth()->user();
-
-        // ADMIN DAN PENGURUS
-        if ($user->hasAnyRole(['admin', 'pengurus'])) {
-
-            $totalAnggota = \App\Models\Anggota::count();
-
-            $totalSimpanan = \App\Models\Simpanan::where(
-                'status',
-                'terverifikasi'
-            )->sum('nominal');
-
-            $totalPinjaman = \App\Models\Pinjaman::count();
-
-            $totalAngsuran = \App\Models\Angsuran::where(
-                'status',
-                'lunas'
-            )->count();
-
-        } else {
-
-            // USER HANYA MELIHAT DATA MILIKNYA
-            $anggotaId = $user->anggota_id;
-
-            $totalAnggota = 0;
-            $totalSimpanan = 0;
-            $totalPinjaman = 0;
-            $totalAngsuran = 0;
-
-            if ($anggotaId !== null) {
-
-                $totalSimpanan = \App\Models\Simpanan::where(
-                    'anggota_id',
-                    $anggotaId
-                )
-                    ->where('status', 'terverifikasi')
-                    ->sum('nominal');
-
-                $totalPinjaman = \App\Models\Pinjaman::where(
-                    'anggota_id',
-                    $anggotaId
-                )->count();
-
-                $totalAngsuran = \App\Models\Angsuran::whereHas(
-                    'pinjaman',
-                    function ($query) use ($anggotaId) {
-                        $query->where('anggota_id', $anggotaId);
-                    }
-                )
-                    ->where('status', 'lunas')
-                    ->count();
-
-            }
-        }
-
-        return view('dashboard', compact(
-            'totalAnggota',
-            'totalSimpanan',
-            'totalPinjaman',
-            'totalAngsuran'
-        ));
-
+        return view('dashboard');
     })->name('dashboard');
 
 
-    // ==========================================
-    // SIMPANAN: SEMUA ROLE DAPAT MELIHAT
-    // ==========================================
+    /*
+    |--------------------------------------------------------------------------
+    | DATA ANGGOTA
+    |--------------------------------------------------------------------------
+    */
 
-    Route::resource('simpanans', SimpananController::class)
-        ->only(['index', 'show']);
-
-
-    // ==========================================
-    // PINJAMAN: SEMUA ROLE DAPAT MELIHAT
-    // ==========================================
-
-    Route::resource('pinjaman', PinjamanController::class)
-        ->only(['index', 'show']);
+    Route::resource('anggotas', AnggotaController::class);
 
 
-    // ==========================================
-    // ANGSURAN: SEMUA ROLE DAPAT MELIHAT
-    // ==========================================
+    /*
+    |--------------------------------------------------------------------------
+    | DATA SIMPANAN
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/simpanans', [SimpananController::class, 'index'])
+        ->name('simpanans.index');
+
+    Route::get('/simpanans/create', [SimpananController::class, 'create'])
+        ->middleware('role:admin,pengurus')
+        ->name('simpanans.create');
+
+    Route::get('/simpanans/{simpanan}', [SimpananController::class, 'show'])
+        ->whereNumber('simpanan')
+        ->name('simpanans.show');
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | DATA PINJAMAN
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/pinjaman', [PinjamanController::class, 'index'])
+        ->name('pinjaman.index');
+
+    Route::get('/pinjaman/create', [PinjamanController::class, 'create'])
+        ->middleware('role:admin,pengurus')
+        ->name('pinjaman.create');
+
+    Route::get('/pinjaman/{pinjaman}', [PinjamanController::class, 'show'])
+        ->whereNumber('pinjaman')
+        ->name('pinjaman.show');
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | DATA ANGSURAN
+    |--------------------------------------------------------------------------
+    */
 
     Route::get('/angsuran', [AngsuranController::class, 'index'])
         ->name('angsuran.index');
 
-    Route::get('/angsuran/{id}', [AngsuranController::class, 'show'])
+    Route::get('/angsuran/{angsuran}', [AngsuranController::class, 'show'])
+        ->whereNumber('angsuran')
         ->name('angsuran.show');
 
-
-    // PEMBAYARAN ANGSURAN
-    Route::post('/angsuran/{id}/bayar', [AngsuranController::class, 'bayar'])
+    Route::post('/angsuran/{angsuran}/bayar', [AngsuranController::class, 'bayar'])
+        ->whereNumber('angsuran')
         ->name('angsuran.bayar');
 
 
-    // ==========================================
-    // KHUSUS ADMIN DAN PENGURUS
-    // ==========================================
+    /*
+    |--------------------------------------------------------------------------
+    | ADMIN DAN PENGURUS
+    |--------------------------------------------------------------------------
+    */
 
     Route::middleware('role:admin,pengurus')->group(function () {
 
-        // ======================================
-        // MANAJEMEN ANGGOTA
-        // ======================================
 
-        Route::resource('anggotas', AnggotaController::class);
+        /*
+        |--------------------------------------------------------------------------
+        | SIMPANAN
+        |--------------------------------------------------------------------------
+        */
 
+        Route::post('/simpanans', [SimpananController::class, 'store'])
+            ->name('simpanans.store');
 
-        // ======================================
-        // MANAJEMEN SIMPANAN
-        // ======================================
+        Route::get('/simpanans/{simpanan}/edit', [SimpananController::class, 'edit'])
+            ->whereNumber('simpanan')
+            ->name('simpanans.edit');
 
-        Route::resource('simpanans', SimpananController::class)
-            ->except(['index', 'show']);
+        Route::put('/simpanans/{simpanan}', [SimpananController::class, 'update'])
+            ->whereNumber('simpanan')
+            ->name('simpanans.update');
 
+        Route::patch('/simpanans/{simpanan}', [SimpananController::class, 'update'])
+            ->whereNumber('simpanan');
 
-        // VERIFIKASI SIMPANAN
-        Route::post(
-            '/simpanans/{simpanan}/verifikasi',
-            [SimpananController::class, 'verifikasi']
-        )->name('simpanans.verifikasi');
+        Route::delete('/simpanans/{simpanan}', [SimpananController::class, 'destroy'])
+            ->whereNumber('simpanan')
+            ->name('simpanans.destroy');
 
+        Route::post('/simpanans/{simpanan}/verifikasi', [SimpananController::class, 'verifikasi'])
+            ->whereNumber('simpanan')
+            ->name('simpanans.verifikasi');
 
-        // TOLAK SIMPANAN
-        Route::post(
-            '/simpanans/{simpanan}/tolak',
-            [SimpananController::class, 'tolak']
-        )->name('simpanans.tolak');
-
-
-        // ======================================
-        // MANAJEMEN PINJAMAN
-        // ======================================
-
-        Route::resource('pinjaman', PinjamanController::class)
-            ->except(['index', 'show']);
+        Route::post('/simpanans/{simpanan}/tolak', [SimpananController::class, 'tolak'])
+            ->whereNumber('simpanan')
+            ->name('simpanans.tolak');
 
 
-        // PERSETUJUAN PINJAMAN
-        Route::patch(
-            '/pinjaman/{id}/setujui',
-            [PinjamanController::class, 'setujui']
-        )->name('pinjaman.setujui');
+        /*
+        |--------------------------------------------------------------------------
+        | PINJAMAN
+        |--------------------------------------------------------------------------
+        */
+
+        Route::post('/pinjaman', [PinjamanController::class, 'store'])
+            ->name('pinjaman.store');
+
+        Route::get('/pinjaman/{pinjaman}/edit', [PinjamanController::class, 'edit'])
+            ->whereNumber('pinjaman')
+            ->name('pinjaman.edit');
+
+        Route::put('/pinjaman/{pinjaman}', [PinjamanController::class, 'update'])
+            ->whereNumber('pinjaman')
+            ->name('pinjaman.update');
+
+        Route::patch('/pinjaman/{pinjaman}', [PinjamanController::class, 'update'])
+            ->whereNumber('pinjaman');
+
+        Route::delete('/pinjaman/{pinjaman}', [PinjamanController::class, 'destroy'])
+            ->whereNumber('pinjaman')
+            ->name('pinjaman.destroy');
+
+        Route::post('/pinjaman/{pinjaman}/setujui', [PinjamanController::class, 'setujui'])
+            ->whereNumber('pinjaman')
+            ->name('pinjaman.setujui');
+
+        Route::post('/pinjaman/{pinjaman}/tolak', [PinjamanController::class, 'tolak'])
+            ->whereNumber('pinjaman')
+            ->name('pinjaman.tolak');
+
+        Route::post('/pinjaman/{pinjaman}/cairkan', [PinjamanController::class, 'cairkan'])
+            ->whereNumber('pinjaman')
+            ->name('pinjaman.cairkan');
 
 
-        // PENOLAKAN PINJAMAN
-        Route::patch(
-            '/pinjaman/{id}/tolak',
-            [PinjamanController::class, 'tolak']
-        )->name('pinjaman.tolak');
+        /*
+        |--------------------------------------------------------------------------
+        | LAPORAN SIMPANAN
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get('/laporan/simpanan', [LaporanController::class, 'simpanan'])
+            ->name('laporan.simpanan');
+
+        Route::get('/laporan/simpanan/export', [LaporanController::class, 'exportSimpanan'])
+            ->name('laporan.simpanan.export');
+
+        Route::get('/laporan/simpanan/pdf', [LaporanController::class, 'pdfSimpanan'])
+            ->name('laporan.simpanan.pdf');
 
 
-        // PENCAIRAN PINJAMAN
-        Route::patch(
-            '/pinjaman/{id}/cairkan',
-            [PinjamanController::class, 'cairkan']
-        )->name('pinjaman.cairkan');
+        /*
+        |--------------------------------------------------------------------------
+        | LAPORAN PINJAMAN
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get('/laporan/pinjaman', [LaporanController::class, 'pinjaman'])
+            ->name('laporan.pinjaman');
+
+        Route::get('/laporan/pinjaman/export', [LaporanController::class, 'exportPinjaman'])
+            ->name('laporan.pinjaman.export');
+
+        Route::get('/laporan/pinjaman/pdf', [LaporanController::class, 'pdfPinjaman'])
+            ->name('laporan.pinjaman.pdf');
 
 
-        // ======================================
-        // LAPORAN
-        // ======================================
+        /*
+        |--------------------------------------------------------------------------
+        | LAPORAN ANGSURAN
+        |--------------------------------------------------------------------------
+        */
 
-        Route::prefix('laporan')->name('laporan.')->group(function () {
+        Route::get('/laporan/angsuran', [LaporanController::class, 'angsuran'])
+            ->name('laporan.angsuran');
 
-            // LAPORAN PINJAMAN
-            Route::get(
-                '/pinjaman',
-                [LaporanController::class, 'pinjaman']
-            )->name('pinjaman');
+        Route::get('/laporan/angsuran/export', [LaporanController::class, 'exportAngsuran'])
+            ->name('laporan.angsuran.export');
 
-
-            // LAPORAN SIMPANAN
-            Route::get(
-                '/simpanan',
-                [LaporanController::class, 'simpanan']
-            )->name('simpanan');
+        Route::get('/laporan/angsuran/pdf', [LaporanController::class, 'pdfAngsuran'])
+            ->name('laporan.angsuran.pdf');
 
 
-            // LAPORAN ANGSURAN
-            Route::get(
-                '/angsuran',
-                [LaporanController::class, 'angsuran']
-            )->name('angsuran');
+        /*
+        |--------------------------------------------------------------------------
+        | MANAJEMEN USER (KHUSUS ADMIN)
+        |--------------------------------------------------------------------------
+        */
 
+        Route::middleware('role:admin')->group(function () {
 
-            // ==================================
-            // EKSPOR EXCEL
-            // ==================================
-
-            Route::get(
-                '/pinjaman/export',
-                [LaporanController::class, 'exportPinjaman']
-            )->name('pinjaman.export');
-
-
-            Route::get(
-                '/simpanan/export',
-                [LaporanController::class, 'exportSimpanan']
-            )->name('simpanan.export');
-
-
-            Route::get(
-                '/angsuran/export',
-                [LaporanController::class, 'exportAngsuran']
-            )->name('angsuran.export');
-
-
-            // ==================================
-            // CETAK PDF
-            // ==================================
-
-            Route::get(
-                '/pinjaman/pdf',
-                [LaporanController::class, 'pdfPinjaman']
-            )->name('pinjaman.pdf');
-
-
-            Route::get(
-                '/simpanan/pdf',
-                [LaporanController::class, 'pdfSimpanan']
-            )->name('simpanan.pdf');
-
-
-            // CETAK PDF ANGSURAN
-            Route::get(
-                '/angsuran/pdf',
-                [LaporanController::class, 'pdfAngsuran']
-            )->name('angsuran.pdf');
+            Route::resource('users', UserController::class);
 
         });
-
-    });
-
-
-    // ==========================================
-    // KHUSUS ADMIN
-    // ==========================================
-
-    Route::middleware('role:admin')->group(function () {
-
-        // MANAJEMEN USER
-        Route::resource('users', UserController::class);
 
     });
 

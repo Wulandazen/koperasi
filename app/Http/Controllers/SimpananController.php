@@ -111,7 +111,7 @@ class SimpananController extends Controller
             });
 
         // Daftar simpanan.
-        $simpanan = $query
+        $simpanan = (clone $query)
             ->latest('id')
             ->paginate(10)
             ->withQueryString();

@@ -1,0 +1,16 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Lindungi folder internal Laravel
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|vendor|\.git)(/|$) - [F,L,NC]
+
+    # Lindungi file konfigurasi dan file sensitif
+    RewriteRule ^(\.env.*|artisan|composer\.(json|lock)|package(-lock)?\.json|vite\.config\.js|phpunit\.xml|.*\.zip)$ - [F,L,NC]
+
+    # Arahkan website ke folder public
+    RewriteRule ^$ public/ [L]
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

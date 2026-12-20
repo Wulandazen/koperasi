@@ -100,7 +100,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('login.submit') }}">
+        <form method="POST" action="{{ route('login.process') }}">
             @csrf
 
             <label for="email">Email</label>
